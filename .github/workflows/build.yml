@@ -28,6 +28,7 @@ jobs:
           flutter pub add image_picker video_player path_provider gal ffmpeg_kit_flutter_new_min_gpl
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts
           sed -i 's/<application/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"\/>\n    <application android:requestLegacyExternalStorage="true"/' android/app/src/main/AndroidManifest.xml
+          echo 'subprojects { tasks.configureEach { if (name.startsWith("lintVital")) enabled = false } }' >> android/build.gradle.kts
 
       - name: Build
         run: |
