@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:gal/gal.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/return_code.dart';
+import 'ai.dart';
 
 void main() => runApp(MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -223,6 +224,16 @@ class _HomeState extends State<Home> {
                         size: 60, color: Colors.greenAccent),
                   if (done) const Text('Gallery-তে Save হয়েছে'),
                   const SizedBox(height: 8),
+                  Press(
+                      label: '🤖 AI Enhance (৫ সেকেন্ড)',
+                      onTap: () {
+                        player!.pause();
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => AiPage(path: file!.path)));
+                      }),
+                  const SizedBox(height: 12),
                   Press(label: '✨ এক চাপে Enhance', onTap: () => save(auto: true)),
                   const SizedBox(height: 12),
                   Press(label: 'নিজের মতো করে Save', onTap: () => save()),
