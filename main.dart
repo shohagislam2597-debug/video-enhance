@@ -61,7 +61,7 @@ class _HomeState extends State<Home> {
     sharp = 0;
   }
 
-  Future<void> save() async {
+  Future<void> save({bool auto = false}) async {
     setState(() {
       busy = true;
       done = false;
@@ -71,9 +71,19 @@ class _HomeState extends State<Home> {
     final dir = await getTemporaryDirectory();
     final out = '${dir.path}/enhanced_${DateTime.now().millisecondsSinceEpoch}.mp4';
     final total = player!.value.duration.inMilliseconds;
-    final filter = 'eq=brightness=$light:contrast=$contrast:saturation=$color,'
+    var filter = 'eq=brightness=$light:contrast=$contrast:saturation=$color,'
         'unsharp=5:5:$sharp:5:5:0,'
         'crop=trunc(iw/2)*2:trunc(ih/2)*2';
+    if (auto) {
+      final short = player!.value.size.shortestSide;
+      var f = short > 0 ? 1080 / short : 1.0;
+      f = f.clamp(1.0, 2.0);
+      // দানা কমানো, বড় করা, ধার ও রং বাড়ানো
+      filter = 'hqdn3d=3:2:4:3,'
+          'scale=trunc(iw*$f/2)*2:trunc(ih*$f/2)*2:flags=lanczos,'
+          'unsharp=5:5:0.9:5:5:0,'
+          'eq=contrast=1.08:saturation=1.18';
+    }
 
     await FFmpegKit.executeWithArgumentsAsync(
       [
@@ -213,7 +223,9 @@ class _HomeState extends State<Home> {
                         size: 60, color: Colors.greenAccent),
                   if (done) const Text('Gallery-তে Save হয়েছে'),
                   const SizedBox(height: 8),
-                  Press(label: 'Save করুন', onTap: save),
+                  Press(label: '✨ এক চাপে Enhance', onTap: () => save(auto: true)),
+                  const SizedBox(height: 12),
+                  Press(label: 'নিজের মতো করে Save', onTap: () => save()),
                   TextButton(
                       onPressed: () => setState(reset),
                       child: const Text('আগের মতো করুন')),
