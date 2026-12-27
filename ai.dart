@@ -19,9 +19,10 @@ class AiPage extends StatefulWidget {
 }
 
 class _AiPageState extends State<AiPage> {
-  String text = 'AI চালু হচ্ছে...';
+  String text = 'Starting AI...';
   double progress = 0;
   bool finished = false, cancelled = false;
+  Uint8List? shown;
 
   @override
   void initState() {
@@ -47,7 +48,7 @@ class _AiPageState extends State<AiPage> {
   Future<void> ffmpeg(List<String> args) async {
     final s = await FFmpegKit.executeWithArguments(args);
     if (!ReturnCode.isSuccess(await s.getReturnCode())) {
-      throw Exception('ভিডিও প্রসেস করা যায়নি');
+      throw Exception('Could not process video');
     }
   }
 
@@ -58,12 +59,12 @@ class _AiPageState extends State<AiPage> {
       await WakelockPlus.enable();
       final temp = await getTemporaryDirectory();
       dir = await temp.createTemp('ai');
-      show('ভিডিও থেকে ছবি বের করা হচ্ছে...');
-      // প্রথম ৫ সেকেন্ড, বড় দিক সর্বোচ্চ 480
+      show('Reading video...');
+      // First 5 seconds, long side up to 320 for speed
       await ffmpeg([
         '-y', '-t', '5', '-i', widget.path,
         '-vf',
-        "fps=24,scale='if(gt(iw,ih),min(480,iw),-2)':'if(gt(iw,ih),-2,min(480,ih))'",
+        "fps=15,scale='if(gt(iw,ih),min(320,iw),-2)':'if(gt(iw,ih),-2,min(320,ih))'",
         '-q:v', '2', '${dir.path}/f_%05d.jpg',
       ]);
       session = await OnnxRuntime().createSessionFromAsset('assets/model.onnx');
@@ -71,7 +72,7 @@ class _AiPageState extends State<AiPage> {
           .listSync()
           .where((f) => f.path.endsWith('.jpg'))
           .length;
-      if (count == 0) throw Exception('ভিডিওতে কোনো ছবি পাওয়া যায়নি');
+      if (count == 0) throw Exception('No frames found');
       final watch = Stopwatch()..start();
 
       for (var i = 1; i <= count; i++) {
@@ -81,15 +82,16 @@ class _AiPageState extends State<AiPage> {
         final png = await enhance(session, await frame.readAsBytes());
         await File('${dir.path}/o_$n.png').writeAsBytes(png);
         await frame.delete();
+        shown = png;
         final left = (watch.elapsed.inSeconds / i * (count - i) / 60).ceil();
-        show('AI কাজ করছে: $i / $count\nআর প্রায় $left মিনিট', i / count);
+        show('Enhancing $i / $count\nAbout $left min left', i / count);
       }
       if (cancelled) return;
 
-      show('ভিডিও তৈরি হচ্ছে...');
+      show('Creating video...');
       final out = '${dir.path}/ai_video.mp4';
       await ffmpeg([
-        '-y', '-framerate', '24', '-i', '${dir.path}/o_%05d.png',
+        '-y', '-framerate', '15', '-i', '${dir.path}/o_%05d.png',
         '-i', widget.path,
         '-map', '0:v', '-map', '1:a?',
         '-c:v', 'libx264', '-crf', '17', '-preset', 'veryfast',
@@ -99,9 +101,9 @@ class _AiPageState extends State<AiPage> {
       if (!await Gal.hasPermission()) await Gal.requestPermission();
       await Gal.putVideo(out);
       finished = true;
-      show('Gallery-তে Save হয়েছে', 1);
+      show('Saved to Gallery', 1);
     } catch (e) {
-      show('সমস্যা হয়েছে:\n$e');
+      show('Something went wrong:\n$e');
     } finally {
       await session?.close();
       await dir?.delete(recursive: true);
@@ -109,7 +111,7 @@ class _AiPageState extends State<AiPage> {
     }
   }
 
-  // একটা ছবিকে ছোট ছোট টুকরো করে AI দিয়ে ৪ গুণ বড় করা
+  // Upscale one frame 4x, tile by tile
   Future<Uint8List> enhance(OrtSession session, Uint8List jpg) async {
     final codec = await ui.instantiateImageCodec(jpg);
     final image = (await codec.getNextFrame()).image;
@@ -176,6 +178,14 @@ class _AiPageState extends State<AiPage> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (shown != null)
+              Flexible(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.memory(shown!, gaplessPlayback: true),
+                ),
+              ),
+            const SizedBox(height: 24),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 500),
               transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
@@ -194,7 +204,11 @@ class _AiPageState extends State<AiPage> {
                     ),
             ),
             const SizedBox(height: 24),
-            Text(text, textAlign: TextAlign.center),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: Text(text,
+                  key: ValueKey(text), textAlign: TextAlign.center),
+            ),
           ]),
         ),
       ),
