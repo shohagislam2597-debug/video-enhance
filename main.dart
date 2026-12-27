@@ -7,6 +7,7 @@ import 'package:gal/gal.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/return_code.dart';
 import 'ai.dart';
+import 'tools.dart';
 
 const pink = Color(0xFFFF2D6F);
 const violet = Color(0xFF7B5CFF);
@@ -274,6 +275,17 @@ class _EditorState extends State<Editor> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(actions: [
+          TextButton(
+              onPressed: busy
+                  ? null
+                  : () {
+                      player.pause();
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => ToolsPage(path: widget.path)));
+                    },
+              child: const A('More')),
           DropdownButton<int>(
             value: quality,
             underline: const SizedBox(),
