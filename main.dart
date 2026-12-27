@@ -88,7 +88,7 @@ class _HomeState extends State<Home> {
         var ok = ReturnCode.isSuccess(await session.getReturnCode());
         if (ok) {
           try {
-            if (!await Gal.hasAccess()) await Gal.requestAccess();
+            if (!await Gal.hasPermission()) await Gal.requestPermission();
             await Gal.putVideo(out);
           } catch (_) {
             ok = false;
