@@ -22,10 +22,16 @@ jobs:
       - name: Create app
         run: |
           flutter create --platforms android --org com.myapp video_enhance
-          cp main.dart video_enhance/lib/main.dart
+          cp main.dart ai.dart video_enhance/lib/
+          mkdir video_enhance/assets
+          curl -fL -o video_enhance/assets/model.onnx https://huggingface.co/momoapps/optimix-models/resolve/main/realesr-general-x4v3.onnx
+          echo "7b10e80021ec3e0ff35017ae5022791879d93a799b2e201e1010a37510202266  video_enhance/assets/model.onnx" | sha256sum -c
           rm -rf video_enhance/test
           cd video_enhance
-          flutter pub add image_picker video_player path_provider gal ffmpeg_kit_flutter_new_min_gpl
+          flutter pub add image_picker video_player path_provider gal ffmpeg_kit_flutter_new_min_gpl flutter_onnxruntime wakelock_plus
+          sed -i 's/^  uses-material-design: true/  uses-material-design: true\n  assets:\n    - assets\/model.onnx/' pubspec.yaml
+          grep -q 'assets/model.onnx' pubspec.yaml
+          echo '-keep class ai.onnxruntime.** { *; }' > android/app/proguard-rules.pro
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts
           sed -i 's/<application/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"\/>\n    <application android:requestLegacyExternalStorage="true"/' android/app/src/main/AndroidManifest.xml
           echo 'subprojects { tasks.configureEach { if (name.startsWith("lintVital")) enabled = false } }' >> android/build.gradle.kts
